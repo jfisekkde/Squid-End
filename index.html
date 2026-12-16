@@ -2,18 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <!-- Full-screen mobile viewport without user scaling -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <link rel="apple-touch-icon" href="IMG_3673.jpeg">
-    <!-- Standalone Mobile Web App Meta Tags (iOS & Android PWA) -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Video Loop">
+    <meta name="apple-mobile-web-app-title" content="Squid End">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#000000">
 
-    <title>Video Loop</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Squid End</title>
+    <script src="https://tailwindcss.com"></script>
 
     <style>
         * {
@@ -33,7 +31,6 @@
             touch-action: manipulation;
         }
 
-        /* Ensure video fills screen seamlessly with zero native browser controls */
         video {
             width: 100vw;
             height: 100vh;
@@ -42,9 +39,7 @@
             display: block;
         }
 
-        video::-webkit-media-controls {
-            display: none !important;
-        }
+        video::-webkit-media-controls,
         video::-webkit-media-controls-enclosure {
             display: none !important;
         }
@@ -52,7 +47,7 @@
 </head>
 <body class="relative w-screen h-screen bg-black flex items-center justify-center overflow-hidden">
 
-    <!-- One-Time Import Screen (Disappears permanently once a video is chosen) -->
+    <!-- One-Time Import Screen -->
     <div id="setup-screen" class="hidden flex-col items-center justify-center p-8 text-center max-w-sm w-full z-20">
         <label for="video-input" class="cursor-pointer w-full py-5 px-6 rounded-2xl bg-neutral-900 border border-neutral-700 active:scale-95 transition flex flex-col items-center justify-center space-y-2 shadow-2xl">
             <span class="text-3xl">🎬</span>
@@ -63,47 +58,10 @@
         <p id="status-msg" class="text-neutral-500 text-xs mt-4"></p>
     </div>
 
-    <!-- Permanent Full-Screen Looping Video (Zero controls, zero overlays) -->
+    <!-- Permanent Full-Screen Looping Video -->
     <video id="loop-video" class="hidden" loop autoplay muted playsinline webkit-playsinline disablePictureInPicture></video>
 
     <script>
-        /**
-         * ============================================================================
-         * 1. STANDALONE MOBILE APP (PWA) MANIFEST & HOME SCREEN ICON
-         * ============================================================================
-         */
-                appleIcon.rel = 'apple-touch-icon';
-                appleIcon.href = iconUrl;
-                document.head.appendChild(appleIcon);
-
-                const manifest = {
-                    name: "Video Loop",
-                    short_name: "Video Loop",
-                    start_url: ".",
-                    display: "standalone",
-                    background_color: "#000000",
-                    theme_color: "#000000",
-                    icons: [{
-                        src: iconUrl,
-                        sizes: "192x192",
-                        type: "image/svg+xml"
-                    }]
-                };
-                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-                const manifestLink = document.createElement('link');
-                manifestLink.rel = 'manifest';
-                manifestLink.href = URL.createObjectURL(manifestBlob);
-                document.head.appendChild(manifestLink);
-            } catch (e) {}
-        })();
-
-        /**
-         * ============================================================================
-         * 2. INDEXEDDB PERMANENT VIDEO STORAGE
-         * Stores the actual video Blob locally inside the device's database so it
-         * persists permanently across app closes, restarts, and offline use.
-         * ============================================================================
-         */
         const DB_NAME = 'PermanentVideoLoopDB';
         const STORE_NAME = 'videoStore';
         const VIDEO_KEY = 'permanent_video';
@@ -144,18 +102,12 @@
             });
         }
 
-        /**
-         * ============================================================================
-         * 3. FULL-SCREEN CONTROL-FREE VIDEO LOOP CONTROLLER
-         * ============================================================================
-         */
         const setupScreen = document.getElementById('setup-screen');
         const videoInput = document.getElementById('video-input');
         const statusMsg = document.getElementById('status-msg');
         const videoEl = document.getElementById('loop-video');
 
         function activatePermanentVideo(blob) {
-            // Completely remove the setup UI from the DOM so no controls ever exist
             if (setupScreen && setupScreen.parentNode) {
                 setupScreen.parentNode.removeChild(setupScreen);
             }
@@ -164,8 +116,6 @@
             videoEl.src = objectUrl;
             videoEl.classList.remove('hidden');
 
-            // Attempt immediate unmuted playback; if browser policy blocks unmuted autoplay,
-            // play muted immediately and unmute automatically on the very first screen touch.
             videoEl.muted = false;
             const playPromise = videoEl.play();
             if (playPromise !== undefined) {
@@ -175,7 +125,6 @@
                 });
             }
 
-            // Guarantee unmute & continuous playback if the user touches the screen
             const ensureAudioAndPlay = () => {
                 if (videoEl.muted) {
                     videoEl.muted = false;
@@ -188,13 +137,11 @@
             window.addEventListener('pointerdown', ensureAudioAndPlay);
             window.addEventListener('touchstart', ensureAudioAndPlay);
 
-            // Extra safeguard to enforce seamless looping even if native loop hiccups
             videoEl.addEventListener('ended', () => {
                 videoEl.currentTime = 0;
                 videoEl.play().catch(() => {});
             });
 
-            // Resume playback automatically if app is backgrounded and reopened
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden && videoEl.paused) {
                     videoEl.play().catch(() => {});
@@ -202,7 +149,6 @@
             });
         }
 
-        // Handle one-time file import
         videoInput.addEventListener('change', async (e) => {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
@@ -217,8 +163,7 @@
             }
         });
 
-        // Boot check: If a video was already imported previously, skip straight to full-screen loop
-        window.onload = async function () {
+        window.addEventListener('DOMContentLoaded', async () => {
             try {
                 const savedBlob = await loadVideoBlob();
                 if (savedBlob) {
@@ -231,7 +176,7 @@
                 setupScreen.classList.remove('hidden');
                 setupScreen.classList.add('flex');
             }
-        };
+        });
     </script>
 </body>
 </html>
