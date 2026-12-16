@@ -72,15 +72,6 @@
          * 1. STANDALONE MOBILE APP (PWA) MANIFEST & HOME SCREEN ICON
          * ============================================================================
          */
-        (function setupStandalonePWA() {
-            try {
-                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-                    <rect width="128" height="128" rx="28" fill="#09090b"/>
-                    <polygon points="50,38 50,90 92,64" fill="#ffffff"/>
-                </svg>`;
-                const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
-
-                const appleIcon = document.createElement('link');
                 appleIcon.rel = 'apple-touch-icon';
                 appleIcon.href = iconUrl;
                 document.head.appendChild(appleIcon);
